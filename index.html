@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>简单计算器</title>
+  <meta name="description" content="一个简单的 web 计算器，仅支持基本算术运算（+ - * / 和小数）。">
+  <style>
+    :root{
+      --bg:#f3f4f6; --panel:#ffffff; --accent:#0b5fff; --key:#e6e7ea; --danger:#ff4d4f;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:2rem;
+    }
+    .calculator{
+      width:340px; background:var(--panel); border-radius:12px; box-shadow:0 6px 20px rgba(10,10,10,0.08); padding:16px;
+    }
+    .display{
+      height:64px; background:#f7f7fb; border-radius:8px; display:flex; align-items:center; justify-content:flex-end; padding:0 12px; font-size:1.3rem; box-sizing:border-box; overflow:hidden; word-break:break-all;
+    }
+    .display .expr{color:#111827;}
+    .keys{margin-top:12px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+    button.key{height:56px; border:0; border-radius:8px; background:var(--key); font-size:1.1rem; cursor:pointer; transition:transform .05s ease, box-shadow .05s;}
+    button.key:active{transform:translateY(1px);}    
+    .key.op{background:#eef2ff; color:var(--accent); font-weight:600}
+    .key.clear{background:var(--danger); color:white}
+    .small{font-size:.9rem}
+    .equals-row{margin-top:12px}
+    .equals-row button.equal{width:100%; height:56px; border-radius:10px; background:var(--accent); color:#fff; font-size:1.1rem; border:0; cursor:pointer}
+    footer{margin-top:10px; font-size:.85rem; color:#6b7280; text-align:center}
+  </style>
+</head>
+<body>
+  <div class="calculator" role="application" aria-label="简单计算器">
+    <div class="display" id="display" aria-live="polite">
+      <span class="expr" id="expr">0</span>
+    </div>
+
+    <div class="keys" role="group" aria-label="计算按钮">
+      <button class="key clear" data-action="clear">C</button>
+      <button class="key" data-action="back">⌫</button>
+      <button class="key" data-value="(" class="small">(</button>
+      <button class="key" data-value=")">)</button>
+
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="key op" data-value="/">÷</button>
+
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="key op" data-value="*">×</button>
+
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="key op" data-value="-">−</button>
+
+      <button class="key" data-value="0">0</button>
+      <button class="key" data-value=".">.</button>
+      <button class="key op" data-value="+">+</button>
+      <div></div>
+    </div>
+
+    <div class="equals-row">
+      <button class="equal" data-action="equals">=</button>
+    </div>
+
+    <footer>支持鼠标和键盘输入（数字、+ - * /、小数点、Enter 计算、Backspace 删除）</footer>
+  </div>
+
+  <script>
+    (function(){
+      const container = document.querySelector('.calculator');
+      const displayEl = document.getElementById('expr');
+      let expr = '';
+
+      function render(){
+        displayEl.textContent = expr === '' ? '0' : expr;
+      }
+
+      function append(ch){ expr += ch; render(); }
+
+
+      function backspace(){ if(expr.length) expr = expr.slice(0,-1); render(); }
+
+
+      function clearAll(){ expr = ''; render(); }
+
+
+      const SAFE_RE = /^[0-9+\-*/().\s]+$/;
+
+      function evaluateExpression(){
+        const trimmed = expr.trim();
+        if(trimmed === '') return;
+        if(!SAFE_RE.test(trimmed)){
+          displayEl.textContent = '错误：包含非法字符';
+          return;
+        }
+        try{
+          const result = Function('"use strict"; return (' + trimmed + ')')();
+          expr = String(result);
+          render();
+        }catch(e){
+          displayEl.textContent = '错误：无法计算';
+        }
+      }
+
+      // Click handling on container to catch equals outside grid as well
+      container.addEventListener('click', function(ev){
+        const btn = ev.target.closest('button');
+        if(!btn) return;
+        const val = btn.getAttribute('data-value');
+        const action = btn.getAttribute('data-action');
+        if(action === 'clear') return clearAll();
+        if(action === 'back') return backspace();
+        if(action === 'equals') return evaluateExpression();
+        if(val) return append(val);
+      });
+
+      // Keyboard support
+      window.addEventListener('keydown', function(ev){
+        const k = ev.key;
+        if(k === 'Enter') { ev.preventDefault(); return evaluateExpression(); }
+        if(k === 'Backspace'){ ev.preventDefault(); return backspace(); }
+        if(k === 'Escape'){ ev.preventDefault(); return clearAll(); }
+        if((/^[0-9+\-*/(). ]$/).test(k)){
+          ev.preventDefault(); append(k);
+        }
+      });
+
+      render();
+    })();
+  </script>
+
+</body>
+
+</html>
